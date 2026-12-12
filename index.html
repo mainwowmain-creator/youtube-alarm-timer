@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="유튜브 음악으로 깨우는 미니멀 리퀴드 글래스 알람 타이머">
+  <title>10:00 — 타이머</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-bg-mode="ocean">
+  <!-- Dynamic 3-Mode Liquid Backdrop + Subtle SVG Film Grain -->
+  <div class="backdrop" aria-hidden="true">
+    <!-- Mode 1: Ocean Liquid Mesh -->
+    <div class="bg-layer bg-ocean">
+      <div class="mesh-flow mesh-ocean-1"></div>
+      <div class="mesh-flow mesh-ocean-2"></div>
+      <div class="mesh-flow mesh-ocean-3"></div>
+      <div class="mesh-flow mesh-ocean-4"></div>
+    </div>
+
+    <!-- Mode 2: Sunset Liquid Mesh -->
+    <div class="bg-layer bg-sunset">
+      <div class="mesh-flow mesh-sunset-1"></div>
+      <div class="mesh-flow mesh-sunset-2"></div>
+      <div class="mesh-flow mesh-sunset-3"></div>
+      <div class="mesh-flow mesh-sunset-4"></div>
+    </div>
+
+    <!-- Mode 3: Album Art Blur -->
+    <div class="bg-layer bg-album" id="backdrop-thumb"></div>
+
+    <!-- Depth Vignette -->
+    <div class="backdrop-vignette"></div>
+
+    <!-- Ultra-Fine SVG Film Grain (opacity 0.03) -->
+    <svg class="film-grain" width="100%" height="100%" aria-hidden="true">
+      <filter id="film-grain-filter">
+        <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" stitchTiles="stitch"/>
+      </filter>
+      <rect width="100%" height="100%" filter="url(#film-grain-filter)"/>
+    </svg>
+  </div>
+
+  <!-- Main 3-Element Layout -->
+  <main class="stage" id="app-stage">
+    <!-- 1. Top Bar: YouTube Link Input + Background Mode Pill -->
+    <header class="top-bar">
+      <div class="url-bar glass-surface" id="url-bar">
+        <div class="glass-specular" aria-hidden="true"></div>
+        <span class="url-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+        </span>
+        <input
+          type="url"
+          id="youtube-url-input"
+          class="url-input"
+          placeholder="YouTube 링크 붙여넣기"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="유튜브 알람 링크 입력"
+        >
+        <span class="url-status" id="url-status" aria-live="polite"></span>
+        <button
+          type="button"
+          id="url-clear-btn"
+          class="icon-clear-btn"
+          aria-label="링크 지우기"
+          hidden
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="bg-switcher glass-surface" id="bg-switcher" role="group" aria-label="배경 테마 선택">
+        <button type="button" class="bg-mode-btn is-active" data-mode="ocean" aria-pressed="true">오션</button>
+        <button type="button" class="bg-mode-btn" data-mode="sunset" aria-pressed="false">선셋</button>
+        <button type="button" class="bg-mode-btn" data-mode="album" aria-pressed="false">앨범아트</button>
+      </div>
+    </header>
+
+    <!-- 2. Center Liquid Glass Timer Panel -->
+    <section class="timer-panel glass-surface" id="timer-panel" aria-label="타이머">
+      <div class="glass-specular" aria-hidden="true"></div>
+
+      <!-- Exact-Fit 1-Minute Border Second-Hand SVG Overlay -->
+      <svg class="border-hand-svg" id="border-hand-svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="tail-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
+            <stop offset="0%" id="tail-stop-start" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="55%" id="tail-stop-mid" stop-color="#d8f4ff" stop-opacity="0.45"/>
+            <stop offset="100%" id="tail-stop-end" stop-color="#ffffff" stop-opacity="0.98"/>
+          </linearGradient>
+          <filter id="dot-glow" x="-120%" y="-120%" width="340%" height="340%">
+            <feGaussianBlur stdDeviation="3.2" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <path id="border-track-path" class="border-track-path" fill="none"/>
+        <path id="border-tail-path" class="border-tail-path" fill="none" stroke="url(#tail-gradient)" stroke-linecap="round"/>
+        <circle id="border-dot-halo" class="border-dot-halo" r="7" cx="0" cy="0"/>
+        <circle id="border-dot" class="border-dot" r="3.4" cx="0" cy="0" filter="url(#dot-glow)"/>
+      </svg>
+
+      <!-- Direct-Editable Bold Countdown Display (MM:SS or HH:MM:SS) -->
+      <div class="time-display-wrap" role="timer" aria-live="off">
+        <input
+          type="text"
+          id="time-input"
+          class="time-input"
+          value="10:00"
+          inputmode="numeric"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="타이머 시간 입력 (예: 10:00 또는 01:00:00)"
+          title="클릭하여 분·초 직접 입력"
+        >
+      </div>
+
+      <!-- Minute & Second Fine Adjustment Steppers (Hold for rapid repeat) -->
+      <div class="fine-adjust-row" id="fine-adjust-row" aria-label="분·초 미세 조정">
+        <div class="adjust-unit">
+          <button type="button" class="mini-step-btn" id="min-dec-btn" data-delta="-60" aria-label="1분 줄이기">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <span class="adjust-label">분</span>
+          <button type="button" class="mini-step-btn" id="min-inc-btn" data-delta="60" aria-label="1분 늘리기">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+
+        <span class="adjust-divider" aria-hidden="true"></span>
+
+        <div class="adjust-unit">
+          <button type="button" class="mini-step-btn" id="sec-dec-btn" data-delta="-1" aria-label="1초 줄이기">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <span class="adjust-label">초</span>
+          <button type="button" class="mini-step-btn" id="sec-inc-btn" data-delta="1" aria-label="1초 늘리기">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- One-Click Glass Preset Chips -->
+      <div class="preset-row" id="preset-row" role="group" aria-label="빠른 시간 선택">
+        <button type="button" class="preset-chip" data-seconds="300" aria-pressed="false">5분</button>
+        <button type="button" class="preset-chip is-active" data-seconds="600" aria-pressed="true">10분</button>
+        <button type="button" class="preset-chip" data-seconds="1200" aria-pressed="false">20분</button>
+        <button type="button" class="preset-chip" data-seconds="1800" aria-pressed="false">30분</button>
+        <button type="button" class="preset-chip" data-seconds="3600" aria-pressed="false">1시간</button>
+      </div>
+
+      <!-- Ringing Now-Playing Indicator (Thumbnail + Audio Wave Bars) -->
+      <div class="ringing-indicator" id="ringing-indicator" hidden>
+        <div class="ringing-thumb-wrap" id="ringing-thumb-wrap">
+          <img id="ringing-thumb-img" class="ringing-thumb-img" alt="" hidden>
+          <svg id="ringing-thumb-fallback" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+        </div>
+        <div class="audio-wave" aria-hidden="true">
+          <span class="wave-bar"></span>
+          <span class="wave-bar"></span>
+          <span class="wave-bar"></span>
+          <span class="wave-bar"></span>
+        </div>
+        <span class="ringing-label" id="ringing-label">알람 재생 중</span>
+      </div>
+
+      <!-- Inline Error Notice (Embed Blocked / Fallback Audio) -->
+      <p class="panel-notice" id="panel-notice" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Bottom Floating Controls -->
+    <nav class="controls-dock" id="controls-dock" aria-label="타이머 조작">
+      <div class="controls-group" id="normal-controls">
+        <button
+          type="button"
+          id="reset-btn"
+          class="glass-btn circle-btn"
+          aria-label="리셋"
+          title="리셋"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="start-pause-btn"
+          class="glass-btn primary-pill-btn"
+          aria-label="시작"
+        >
+          <svg id="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="7 4 20 12 7 20 7 4"/>
+          </svg>
+          <svg id="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <line x1="8" y1="5" x2="8" y2="19"/>
+            <line x1="16" y1="5" x2="16" y2="19"/>
+          </svg>
+          <span id="start-pause-label">시작</span>
+        </button>
+
+        <button
+          type="button"
+          id="test-5s-btn"
+          class="glass-btn pill-btn"
+          aria-label="5초 테스트"
+          title="5초 후 알람 테스트"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2.5 1.5"/>
+            <path d="M9 2h6"/>
+          </svg>
+          <span>5초 테스트</span>
+        </button>
+      </div>
+
+      <div class="controls-group" id="alarm-controls" hidden>
+        <button
+          type="button"
+          id="stop-alarm-btn"
+          class="glass-btn alarm-stop-btn"
+          aria-label="알람 끄기"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+          <span>알람 끄기</span>
+        </button>
+      </div>
+    </nav>
+  </main>
+
+  <!-- Hidden YouTube Player Container -->
+  <div class="yt-host" aria-hidden="true">
+    <div id="yt-player"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
